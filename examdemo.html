@@ -1,0 +1,2315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="ELLERS EXAM PLATFORM — Live AI Proctoring Sandbox. A realistic proctored exam demo with live webcam verification, tab-switch detection, full-screen enforcement, and an institutional malpractice audit report.">
+<meta name="theme-color" content="#090E1A">
+<title>ELLERS EXAM PLATFORM — Live AI Proctoring Sandbox</title>
+<style>
+/* ==========================================================================
+   ELLERS EXAM PLATFORM — Live AI Proctoring Sandbox
+   Standalone demo page. Pure CSS3. No external dependencies.
+   ========================================================================== */
+
+:root{
+  --bg-dark:#090E1A;
+  --bg-card-dark:#111827;
+  --bg-light:#F8FAFC;
+  --bg-white:#FFFFFF;
+  --accent-blue:#2563EB;
+  --accent-cyan:#38BDF8;
+  --accent-emerald:#10B981;
+  --text-dark:#0F172A;
+  --text-muted:#475569;
+  --text-light:#F1F5F9;
+  --purple:#8B5CF6;
+  --red:#EF4444;
+  --grey:#94A3B8;
+  --border:#E2E8F0;
+  --radius:16px;
+  --radius-lg:24px;
+  --shadow:0 14px 34px -14px rgba(15,23,42,.22);
+  --shadow-lg:0 34px 70px -34px rgba(9,14,26,.62);
+  --ease:cubic-bezier(.16,.84,.44,1);
+  --header-h:70px;
+  --font:"Inter","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+
+html{
+  -webkit-text-size-adjust:100%;
+  scroll-behavior:smooth;
+}
+
+body{
+  margin:0;
+  font-family:var(--font);
+  font-size:16px;
+  line-height:1.6;
+  color:var(--text-dark);
+  background:var(--bg-light);
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+}
+
+h1,h2,h3,h4{ margin:0 0 .5em; line-height:1.18; font-weight:800; letter-spacing:-.02em; }
+p{ margin:0 0 1rem; }
+p:last-child{ margin-bottom:0; }
+ul{ margin:0; padding:0; list-style:none; }
+button{ font:inherit; color:inherit; }
+a{ color:inherit; text-decoration:none; }
+:focus-visible{ outline:2px solid var(--accent-cyan); outline-offset:3px; border-radius:4px; }
+
+/* Prevent text selection during exam */
+body.exam-locked,
+body.exam-locked *{
+  -webkit-user-select:none;
+  -moz-user-select:none;
+  -ms-user-select:none;
+  user-select:none;
+}
+
+/* ==========================================================================
+   1. SECURITY HEADER
+   ========================================================================== */
+.exam-header{
+  position:sticky;
+  top:0;
+  z-index:100;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1rem;
+  min-height:var(--header-h);
+  padding:.6rem clamp(.9rem,3vw,1.6rem);
+  background:rgba(9,14,26,.94);
+  border-bottom:1px solid rgba(148,163,184,.16);
+  -webkit-backdrop-filter:blur(14px) saturate(160%);
+  backdrop-filter:blur(14px) saturate(160%);
+  color:#fff;
+}
+
+.header-left{
+  display:flex;
+  align-items:center;
+  gap:.7rem;
+  min-width:0;
+}
+
+.brand-mark{
+  width:40px;
+  height:40px;
+  flex:0 0 auto;
+  display:grid;
+  place-items:center;
+  border-radius:12px;
+  background:linear-gradient(145deg,rgba(37,99,235,.3),rgba(56,189,248,.14));
+  border:1px solid rgba(56,189,248,.38);
+  box-shadow:inset 0 0 20px rgba(37,99,235,.32);
+}
+
+.brand-mark svg{ width:22px; height:22px; display:block; }
+
+.brand-name{
+  font-size:.82rem;
+  font-weight:900;
+  letter-spacing:.12em;
+  text-transform:uppercase;
+  color:#fff;
+  white-space:nowrap;
+  line-height:1.2;
+}
+
+.brand-sub{
+  font-size:.62rem;
+  font-weight:800;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--accent-cyan);
+  white-space:nowrap;
+  line-height:1.3;
+}
+
+.header-right{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:.55rem;
+  flex-wrap:wrap;
+}
+
+.timer-chip{
+  display:inline-flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:98px;
+  padding:.32rem .8rem;
+  border-radius:12px;
+  background:rgba(37,99,235,.16);
+  border:1px solid rgba(56,189,248,.36);
+  line-height:1.12;
+  transition:background .25s var(--ease),border-color .25s var(--ease);
+}
+
+.timer-label{
+  font-size:.54rem;
+  font-weight:800;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:#7DD3FC;
+}
+
+.timer-value{
+  font-size:1.06rem;
+  font-weight:800;
+  letter-spacing:.06em;
+  color:#fff;
+  font-variant-numeric:tabular-nums;
+}
+
+.timer-chip.warning{
+  background:rgba(239,68,68,.18);
+  border-color:rgba(248,113,113,.62);
+}
+
+.timer-chip.warning .timer-label{ color:#FCA5A5; }
+.timer-chip.warning .timer-value{ color:#FCA5A5; animation:blink 1s steps(2,end) infinite; }
+
+@keyframes blink{ 50%{ opacity:.35; } }
+
+.integrity-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:.45rem;
+  padding:.46rem .85rem;
+  border-radius:999px;
+  border:1px solid;
+  font-size:.76rem;
+  font-weight:800;
+  letter-spacing:.04em;
+  white-space:nowrap;
+  transition:background .25s var(--ease),border-color .25s var(--ease),color .25s var(--ease);
+}
+
+.integrity-pill.protected{
+  background:rgba(16,185,129,.14);
+  border-color:rgba(16,185,129,.5);
+  color:#6EE7B7;
+}
+
+.integrity-pill.violation{
+  background:rgba(239,68,68,.16);
+  border-color:rgba(248,113,113,.62);
+  color:#FCA5A5;
+  animation:pulseRed 1.5s ease-in-out infinite;
+}
+
+@keyframes pulseRed{
+  0%,100%{ box-shadow:0 0 0 0 rgba(248,113,113,.55); }
+  50%{ box-shadow:0 0 0 7px rgba(248,113,113,0); }
+}
+
+.exit-link{
+  display:inline-flex;
+  align-items:center;
+  padding:.46rem .85rem;
+  border-radius:10px;
+  border:1px solid rgba(148,163,184,.36);
+  background:rgba(148,163,184,.08);
+  font-size:.78rem;
+  font-weight:700;
+  color:#E2E8F0;
+  white-space:nowrap;
+  transition:background .22s var(--ease),border-color .22s var(--ease),color .22s var(--ease);
+}
+
+.exit-link:hover{
+  background:rgba(56,189,248,.12);
+  border-color:var(--accent-cyan);
+  color:#fff;
+}
+
+/* ==========================================================================
+   2. VIOLATION WARNING BANNER
+   ========================================================================== */
+.warning-banner{
+  position:fixed;
+  top:calc(var(--header-h) + 12px);
+  left:50%;
+  z-index:200;
+  width:max-content;
+  max-width:min(620px,92vw);
+  padding:.85rem 1.1rem;
+  border-radius:12px;
+  background:#7F1D1D;
+  border:1px solid #F87171;
+  color:#FEE2E2;
+  font-size:.86rem;
+  font-weight:700;
+  line-height:1.45;
+  box-shadow:0 22px 48px -18px rgba(0,0,0,.85);
+  opacity:0;
+  visibility:hidden;
+  transform:translate(-50%,-14px);
+  pointer-events:none;
+  transition:opacity .26s var(--ease),transform .26s var(--ease),visibility .26s var(--ease);
+}
+
+.warning-banner.show{
+  opacity:1;
+  visibility:visible;
+  transform:translate(-50%,0);
+}
+
+/* ==========================================================================
+   3. PHASE 1 — PRE-EXAM INTEGRITY & CAMERA CHECK
+   ========================================================================== */
+.pre-exam{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:calc(100vh - var(--header-h));
+  padding:clamp(1.4rem,5vw,3rem) clamp(.9rem,4vw,2rem);
+  background:var(--bg-dark);
+  color:var(--text-light);
+  overflow:hidden;
+}
+
+.pre-exam::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(680px 340px at 12% -10%,rgba(37,99,235,.32),transparent 70%),
+    radial-gradient(560px 300px at 92% 6%,rgba(56,189,248,.2),transparent 72%),
+    radial-gradient(520px 300px at 50% 116%,rgba(16,185,129,.14),transparent 72%);
+}
+
+.pre-exam.hidden{ display:none; }
+
+.pre-card{
+  position:relative;
+  z-index:1;
+  width:min(720px,100%);
+  padding:clamp(1.4rem,4vw,2.5rem);
+  border-radius:var(--radius-lg);
+  background:linear-gradient(160deg,#111827,#0B1220 76%);
+  border:1px solid rgba(56,189,248,.24);
+  box-shadow:var(--shadow-lg);
+}
+
+.pre-eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:.5rem;
+  margin-bottom:.9rem;
+  font-size:.66rem;
+  font-weight:900;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--accent-cyan);
+}
+
+.pre-eyebrow::before{
+  content:"";
+  width:24px;
+  height:2px;
+  border-radius:2px;
+  background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan));
+}
+
+.pre-card h1{
+  font-size:clamp(1.45rem,3.6vw,2rem);
+  color:#fff;
+  margin-bottom:.55rem;
+}
+
+.pre-lead{
+  font-size:.94rem;
+  line-height:1.7;
+  color:#94A3B8;
+  margin-bottom:1.5rem;
+}
+
+.sys-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:.65rem;
+  margin-bottom:1.5rem;
+}
+
+.sys-item{
+  display:flex;
+  align-items:center;
+  gap:.75rem;
+  padding:.8rem .95rem;
+  border-radius:14px;
+  background:rgba(30,41,59,.55);
+  border:1px solid rgba(148,163,184,.16);
+  transition:border-color .25s var(--ease),background .25s var(--ease);
+}
+
+.sys-item:hover{
+  border-color:rgba(56,189,248,.42);
+  background:rgba(56,189,248,.07);
+}
+
+.sys-ico{
+  width:36px;
+  height:36px;
+  flex:0 0 auto;
+  display:grid;
+  place-items:center;
+  border-radius:10px;
+  font-size:1rem;
+  line-height:1;
+  background:rgba(56,189,248,.12);
+  border:1px solid rgba(56,189,248,.28);
+}
+
+.sys-body{ min-width:0; flex:1 1 auto; }
+
+.sys-body b{
+  display:block;
+  font-size:.82rem;
+  color:#fff;
+  line-height:1.3;
+}
+
+.sys-body small{
+  display:block;
+  font-size:.68rem;
+  color:#7C8CA6;
+  line-height:1.4;
+  margin-top:.1rem;
+}
+
+.sys-chip{
+  flex:0 0 auto;
+  padding:.24rem .6rem;
+  border-radius:999px;
+  background:rgba(16,185,129,.14);
+  border:1px solid rgba(16,185,129,.45);
+  color:#6EE7B7;
+  font-size:.6rem;
+  font-weight:900;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+
+.privacy-notice{
+  display:flex;
+  align-items:flex-start;
+  gap:.7rem;
+  padding:.85rem 1rem;
+  border-radius:12px;
+  background:rgba(56,189,248,.08);
+  border:1px solid rgba(56,189,248,.24);
+  margin-bottom:1.4rem;
+}
+
+.privacy-notice .p-ico{
+  flex:0 0 auto;
+  font-size:1.05rem;
+  line-height:1.3;
+}
+
+.privacy-notice p{
+  margin:0;
+  font-size:.8rem;
+  line-height:1.6;
+  color:#7DD3FC;
+  font-weight:600;
+}
+
+.btn-launch{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:.6rem;
+  width:100%;
+  padding:1rem 1.4rem;
+  border-radius:14px;
+  border:1px solid transparent;
+  background:linear-gradient(135deg,var(--accent-blue),#1D4ED8);
+  color:#fff;
+  font-size:.96rem;
+  font-weight:800;
+  letter-spacing:.01em;
+  cursor:pointer;
+  box-shadow:0 22px 50px -24px rgba(37,99,235,.95);
+  transition:transform .25s var(--ease),box-shadow .25s var(--ease);
+}
+
+.btn-launch:hover:not(:disabled){
+  transform:translateY(-2px);
+  box-shadow:0 28px 60px -22px rgba(37,99,235,1);
+}
+
+.btn-launch:active:not(:disabled){ transform:translateY(0); }
+
+.btn-launch:disabled{
+  opacity:.7;
+  cursor:wait;
+  transform:none;
+}
+
+.pre-note{
+  margin-top:1rem;
+  font-size:.76rem;
+  line-height:1.6;
+  color:#64748B;
+  text-align:center;
+}
+
+/* ==========================================================================
+   4. PHASE 2 — EXAM WORKSPACE
+   ========================================================================== */
+.exam-stage{
+  display:none;
+  min-height:calc(100vh - var(--header-h));
+  padding:clamp(.9rem,3vw,1.8rem) clamp(.9rem,3vw,1.6rem);
+  background:var(--bg-light);
+}
+
+.exam-stage.active{ display:block; }
+
+.exam-grid{
+  display:grid;
+  grid-template-columns:minmax(0,3fr) minmax(280px,1fr);
+  gap:clamp(.9rem,2vw,1.3rem);
+  max-width:1280px;
+  margin:0 auto;
+  align-items:start;
+}
+
+/* --- Left: question panel ------------------------------------------------ */
+.question-panel{
+  padding:clamp(1.1rem,3vw,1.9rem);
+  border-radius:var(--radius);
+  background:var(--bg-white);
+  border:1px solid var(--border);
+  box-shadow:var(--shadow);
+  min-width:0;
+}
+
+.q-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.8rem;
+  flex-wrap:wrap;
+  padding-bottom:.85rem;
+  margin-bottom:1.1rem;
+  border-bottom:1px solid var(--border);
+}
+
+.q-head-left{
+  display:flex;
+  align-items:center;
+  gap:.55rem;
+  flex-wrap:wrap;
+  min-width:0;
+}
+
+.q-badge{
+  display:inline-flex;
+  align-items:center;
+  padding:.32rem .78rem;
+  border-radius:999px;
+  background:rgba(37,99,235,.1);
+  border:1px solid rgba(37,99,235,.24);
+  color:var(--accent-blue);
+  font-size:.7rem;
+  font-weight:900;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+
+.q-subject{
+  font-size:.74rem;
+  font-weight:700;
+  letter-spacing:.06em;
+  color:var(--text-muted);
+  text-transform:uppercase;
+}
+
+.save-indicator{
+  display:inline-flex;
+  align-items:center;
+  gap:.3rem;
+  font-size:.72rem;
+  font-weight:800;
+  color:#047857;
+  opacity:0;
+  transform:translateY(3px);
+  transition:opacity .25s var(--ease),transform .25s var(--ease);
+  white-space:nowrap;
+}
+
+.save-indicator.show{
+  opacity:1;
+  transform:none;
+}
+
+.q-text{
+  font-size:clamp(1.02rem,1.7vw,1.2rem);
+  font-weight:700;
+  line-height:1.62;
+  letter-spacing:-.01em;
+  color:var(--text-dark);
+  margin-bottom:1.25rem;
+}
+
+.options{ display:grid; gap:.6rem; }
+
+.option{
+  display:flex;
+  align-items:flex-start;
+  gap:.7rem;
+  padding:.85rem 1rem;
+  border-radius:12px;
+  border:1px solid var(--border);
+  background:var(--bg-white);
+  cursor:pointer;
+  transition:border-color .2s var(--ease),background .2s var(--ease),
+    box-shadow .2s var(--ease),transform .2s var(--ease);
+}
+
+.option:hover{
+  border-color:rgba(37,99,235,.5);
+  background:rgba(37,99,235,.04);
+  transform:translateX(2px);
+}
+
+.option.selected{
+  border-color:var(--accent-blue);
+  background:rgba(37,99,235,.07);
+  box-shadow:inset 0 0 0 1px rgba(37,99,235,.22);
+}
+
+.option input[type="radio"]{
+  width:18px;
+  height:18px;
+  flex:0 0 auto;
+  margin:.15rem 0 0;
+  accent-color:var(--accent-blue);
+  cursor:pointer;
+}
+
+.option-text{
+  font-size:.93rem;
+  line-height:1.55;
+  color:var(--text-dark);
+  font-weight:500;
+}
+
+.q-actions{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:.6rem;
+  margin-top:1.4rem;
+  padding-top:1.2rem;
+  border-top:1px solid var(--border);
+}
+
+/* --- Shared buttons ------------------------------------------------------ */
+.btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:.42rem;
+  padding:.72rem 1.15rem;
+  border-radius:10px;
+  border:1px solid transparent;
+  font-family:inherit;
+  font-size:.85rem;
+  font-weight:800;
+  line-height:1.2;
+  text-align:center;
+  cursor:pointer;
+  transition:transform .2s var(--ease),box-shadow .2s var(--ease),
+    background .2s var(--ease),border-color .2s var(--ease),color .2s var(--ease);
+}
+
+.btn:hover{ transform:translateY(-1px); }
+.btn:active{ transform:translateY(0); }
+
+.btn-ghost{
+  background:var(--bg-white);
+  border-color:var(--border);
+  color:var(--text-muted);
+}
+
+.btn-ghost:hover{ border-color:#94A3B8; color:var(--text-dark); }
+
+.btn-purple{
+  background:#F5F3FF;
+  border-color:#C4B5FD;
+  color:#6D28D9;
+}
+
+.btn-purple:hover{ background:#EDE9FE; border-color:#A78BFA; }
+
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent-blue),#1D4ED8);
+  color:#fff;
+  box-shadow:0 14px 30px -16px rgba(37,99,235,.95);
+}
+
+.btn-primary:hover{ box-shadow:0 20px 40px -16px rgba(37,99,235,1); }
+
+.btn-danger{
+  background:linear-gradient(135deg,#DC2626,#B91C1C);
+  color:#fff;
+  box-shadow:0 14px 30px -16px rgba(220,38,38,.92);
+}
+
+.btn-danger:hover{ box-shadow:0 20px 40px -16px rgba(220,38,38,1); }
+
+.btn-emerald{
+  background:linear-gradient(135deg,var(--accent-emerald),#059669);
+  color:#fff;
+  box-shadow:0 14px 30px -16px rgba(16,185,129,.95);
+}
+
+.btn-emerald:hover{ box-shadow:0 20px 40px -16px rgba(16,185,129,1); }
+
+.btn-block{ width:100%; }
+
+/* --- Right: camera + palette -------------------------------------------- */
+.side-panel{
+  position:sticky;
+  top:calc(var(--header-h) + 14px);
+  display:grid;
+  gap:.9rem;
+  min-width:0;
+}
+
+/* Webcam widget */
+.webcam-card{
+  padding:.85rem;
+  border-radius:var(--radius);
+  background:linear-gradient(160deg,#111827,#0B1220 76%);
+  border:1px solid rgba(56,189,248,.24);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+
+.webcam-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.5rem;
+  margin-bottom:.65rem;
+  flex-wrap:wrap;
+}
+
+.webcam-title{
+  font-size:.66rem;
+  font-weight:900;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+  color:#7DD3FC;
+  white-space:nowrap;
+}
+
+.live-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:.35rem;
+  padding:.22rem .55rem;
+  border-radius:999px;
+  background:rgba(239,68,68,.16);
+  border:1px solid rgba(248,113,113,.55);
+  color:#FCA5A5;
+  font-size:.58rem;
+  font-weight:900;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  white-space:nowrap;
+}
+
+.live-badge .live-dot{
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#F87171;
+  animation:livePulse 1.2s ease-in-out infinite;
+  flex:0 0 auto;
+}
+
+@keyframes livePulse{
+  0%,100%{ transform:scale(1); opacity:1; }
+  50%{ transform:scale(1.4); opacity:.55; }
+}
+
+.webcam-frame{
+  position:relative;
+  width:100%;
+  aspect-ratio:4 / 3;
+  border-radius:12px;
+  overflow:hidden;
+  background:#050912;
+  border:1px solid rgba(56,189,248,.18);
+}
+
+.webcam-video{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  transform:scaleX(-1); /* mirrored */
+  background:#050912;
+}
+
+/* Oval face alignment guide overlay */
+.face-oval{
+  position:absolute;
+  top:50%;
+  left:50%;
+  width:56%;
+  height:78%;
+  transform:translate(-50%,-50%);
+  border:1.5px dashed rgba(56,189,248,.7);
+  border-radius:50%;
+  box-shadow:0 0 22px rgba(56,189,248,.24);
+  pointer-events:none;
+}
+
+.face-oval::before,
+.face-oval::after{
+  content:"";
+  position:absolute;
+  left:50%;
+  width:16px;
+  height:1.5px;
+  background:rgba(56,189,248,.9);
+  transform:translateX(-50%);
+}
+
+.face-oval::before{ top:-4px; }
+.face-oval::after{ bottom:-4px; }
+
+.webcam-meta{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:.4rem;
+  margin-top:.65rem;
+  font-size:.62rem;
+  font-weight:800;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:#64748B;
+  flex-wrap:wrap;
+}
+
+.webcam-meta b{ color:#6EE7B7; }
+
+/* Webcam fallback */
+.webcam-fallback{
+  display:none;
+  position:absolute;
+  inset:0;
+  padding:1rem;
+  text-align:center;
+  color:#FCA5A5;
+  font-size:.76rem;
+  font-weight:700;
+  line-height:1.55;
+  background:rgba(127,29,29,.18);
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:.35rem;
+}
+
+.webcam-fallback .fb-ico{
+  font-size:1.5rem;
+  line-height:1;
+}
+
+.webcam-fallback small{
+  display:block;
+  font-size:.66rem;
+  color:#94A3B8;
+  font-weight:600;
+  line-height:1.4;
+}
+
+/* Palette card */
+.palette-card{
+  padding:clamp(1rem,2.6vw,1.4rem);
+  border-radius:var(--radius);
+  background:var(--bg-white);
+  border:1px solid var(--border);
+  box-shadow:var(--shadow);
+  min-width:0;
+}
+
+.palette-head{
+  font-size:.68rem;
+  font-weight:900;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:var(--text-muted);
+  margin-bottom:.7rem;
+}
+
+.palette{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:.45rem;
+  margin-bottom:.9rem;
+}
+
+.pal-btn{
+  aspect-ratio:1;
+  display:grid;
+  place-items:center;
+  padding:0;
+  border:1px solid transparent;
+  border-radius:10px;
+  color:#fff;
+  font-size:.9rem;
+  font-weight:900;
+  cursor:pointer;
+  transition:transform .16s var(--ease),box-shadow .16s var(--ease),filter .16s var(--ease);
+}
+
+.pal-btn:hover{ transform:translateY(-2px); filter:brightness(1.08); }
+
+.pal-btn.answered{ background:var(--accent-emerald); }
+.pal-btn.marked{ background:var(--purple); }
+.pal-btn.not-answered{ background:var(--red); }
+.pal-btn.not-visited{ background:var(--grey); }
+
+.pal-btn.current{
+  box-shadow:0 0 0 2px var(--bg-white),0 0 0 4px var(--accent-cyan);
+}
+
+.legend{
+  display:grid;
+  gap:.42rem;
+  margin-bottom:1rem;
+}
+
+.legend li{
+  display:flex;
+  align-items:center;
+  gap:.5rem;
+  font-size:.74rem;
+  font-weight:600;
+  color:var(--text-muted);
+  line-height:1.4;
+}
+
+.swatch{
+  width:13px;
+  height:13px;
+  flex:0 0 auto;
+  border-radius:4px;
+}
+
+.swatch.answered{ background:var(--accent-emerald); }
+.swatch.marked{ background:var(--purple); }
+.swatch.not-answered{ background:var(--red); }
+.swatch.not-visited{ background:var(--grey); }
+
+/* ==========================================================================
+   5. PHASE 3 — AUDIT REPORT
+   ========================================================================== */
+.audit{
+  display:none;
+  min-height:calc(100vh - var(--header-h));
+  padding:clamp(1.4rem,4vw,3rem) clamp(.9rem,3vw,2rem);
+  background:var(--bg-light);
+}
+
+.audit.active{ display:block; }
+
+.audit-card{
+  max-width:960px;
+  margin:0 auto;
+  padding:clamp(1.3rem,4vw,2.5rem);
+  border-radius:var(--radius-lg);
+  background:var(--bg-white);
+  border:1px solid var(--border);
+  box-shadow:var(--shadow);
+}
+
+.audit-eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:.5rem;
+  margin-bottom:.85rem;
+  font-size:.66rem;
+  font-weight:900;
+  letter-spacing:.2em;
+  text-transform:uppercase;
+  color:var(--accent-blue);
+}
+
+.audit-eyebrow::before{
+  content:"";
+  width:24px;
+  height:2px;
+  border-radius:2px;
+  background:linear-gradient(90deg,var(--accent-blue),var(--accent-cyan));
+}
+
+.audit-card h1{
+  font-size:clamp(1.4rem,3.4vw,1.95rem);
+  margin-bottom:.5rem;
+}
+
+.audit-intro{
+  font-size:.92rem;
+  color:var(--text-muted);
+  line-height:1.7;
+  margin-bottom:1.5rem;
+}
+
+.audit-stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+  gap:.7rem;
+  margin-bottom:1.8rem;
+}
+
+.stat{
+  padding:.95rem 1.05rem;
+  border-radius:14px;
+  background:var(--bg-light);
+  border:1px solid var(--border);
+}
+
+.stat-label{
+  display:block;
+  margin-bottom:.3rem;
+  font-size:.62rem;
+  font-weight:900;
+  letter-spacing:.16em;
+  text-transform:uppercase;
+  color:#64748B;
+}
+
+.stat-value{
+  display:block;
+  font-size:1.35rem;
+  font-weight:900;
+  letter-spacing:-.02em;
+  line-height:1.18;
+  color:var(--text-dark);
+}
+
+.stat-value.high{ color:#047857; }
+.stat-value.flagged{ color:#B91C1C; }
+.stat-value.warn{ color:#B45309; }
+
+.audit-sub{
+  font-size:.92rem;
+  font-weight:900;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--text-dark);
+  margin-bottom:.75rem;
+}
+
+.table-wrap{
+  overflow-x:auto;
+  border-radius:14px;
+  border:1px solid var(--border);
+  margin-bottom:1.8rem;
+}
+
+.audit-table{
+  width:100%;
+  border-collapse:collapse;
+  min-width:540px;
+  font-size:.86rem;
+}
+
+.audit-table thead th{
+  padding:.75rem 1rem;
+  background:var(--bg-light);
+  text-align:left;
+  font-size:.66rem;
+  font-weight:900;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#64748B;
+  border-bottom:1px solid var(--border);
+  white-space:nowrap;
+}
+
+.audit-table tbody td{
+  padding:.72rem 1rem;
+  border-bottom:1px solid var(--border);
+  color:var(--text-muted);
+  line-height:1.5;
+  vertical-align:top;
+}
+
+.audit-table tbody tr:last-child td{ border-bottom:0; }
+
+.audit-table tbody tr:nth-child(even) td{ background:#FBFDFF; }
+
+.audit-table td.clean{
+  text-align:center;
+  padding:1.5rem 1rem;
+  font-weight:700;
+  color:#047857;
+  background:rgba(16,185,129,.06) !important;
+}
+
+.sev-high{ color:#B91C1C !important; font-weight:900; }
+.sev-medium{ color:#B45309 !important; font-weight:900; }
+.sev-low{ color:#0369A1 !important; font-weight:800; }
+
+/* Conversion banner */
+.conversion{
+  position:relative;
+  overflow:hidden;
+  padding:clamp(1.4rem,3.4vw,2.2rem);
+  border-radius:var(--radius-lg);
+  background:linear-gradient(120deg,#0B1220,#111827 46%,#0B1220);
+  border:1px solid rgba(56,189,248,.26);
+  box-shadow:var(--shadow-lg);
+  margin-top:.4rem;
+}
+
+.conversion::after{
+  content:"";
+  position:absolute;
+  inset:-45%;
+  pointer-events:none;
+  background:radial-gradient(closest-side,rgba(37,99,235,.3),transparent 78%);
+}
+
+.conversion-inner{
+  position:relative;
+  z-index:1;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:1.2rem;
+}
+
+.conversion h2{
+  margin:0;
+  color:#fff;
+  font-size:clamp(1.15rem,2.5vw,1.5rem);
+  max-width:620px;
+}
+
+.conversion h2 small{
+  display:block;
+  margin-top:.35rem;
+  font-size:.86rem;
+  font-weight:500;
+  letter-spacing:0;
+  line-height:1.6;
+  color:#94A3B8;
+}
+
+.conversion-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:.6rem;
+  flex:0 0 auto;
+}
+
+/* ==========================================================================
+   6. SUBMIT CONFIRMATION MODAL
+   ========================================================================== */
+.modal-overlay{
+  position:fixed;
+  inset:0;
+  z-index:300;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:1.2rem;
+  background:rgba(3,7,18,.8);
+  -webkit-backdrop-filter:blur(6px);
+  backdrop-filter:blur(6px);
+}
+
+.modal-overlay.open{ display:flex; }
+
+.modal{
+  width:min(490px,100%);
+  padding:1.6rem;
+  border-radius:18px;
+  background:var(--bg-white);
+  color:var(--text-dark);
+  box-shadow:0 30px 70px -20px rgba(0,0,0,.6);
+  animation:modalIn .26s var(--ease) both;
+}
+
+@keyframes modalIn{
+  from{ opacity:0; transform:translateY(14px) scale(.985); }
+  to{ opacity:1; transform:none; }
+}
+
+.modal h3{
+  font-size:1.2rem;
+  margin-bottom:.6rem;
+}
+
+.modal p{
+  font-size:.9rem;
+  line-height:1.65;
+  color:var(--text-muted);
+  margin-bottom:.85rem;
+}
+
+.modal-warn{
+  padding:.75rem .9rem;
+  border-radius:10px;
+  background:rgba(239,68,68,.08);
+  border:1px solid rgba(239,68,68,.32);
+  color:#B91C1C !important;
+  font-size:.84rem !important;
+  font-weight:700;
+}
+
+.modal-actions{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:.6rem;
+  margin-top:1.1rem;
+}
+
+/* ==========================================================================
+   7. RESPONSIVE
+   ========================================================================== */
+@media (max-width:980px){
+  .exam-grid{ grid-template-columns:1fr; }
+
+  .side-panel{
+    position:static;
+    order:2;
+  }
+
+  .question-panel{ order:1; }
+
+  .webcam-frame{ aspect-ratio:16 / 10; }
+}
+
+@media (max-width:760px){
+  :root{ --header-h:64px; }
+
+  .brand-name{ font-size:.72rem; letter-spacing:.09em; }
+  .brand-sub{ display:none; }
+  .brand-mark{ width:36px; height:36px; border-radius:10px; }
+
+  .timer-chip{ min-width:82px; padding:.26rem .6rem; }
+  .timer-value{ font-size:.94rem; }
+  .timer-label{ font-size:.5rem; }
+
+  .integrity-pill{ font-size:.68rem; padding:.38rem .66rem; }
+
+  .exit-link{ font-size:.72rem; padding:.4rem .62rem; }
+
+  .q-actions{ justify-content:stretch; }
+  .q-actions .btn{ flex:1 1 auto; }
+
+  .conversion-inner{ flex-direction:column; align-items:flex-start; }
+
+  .conversion-actions,
+  .conversion-actions .btn{ width:100%; }
+}
+
+@media (max-width:520px){
+  .header-right{ gap:.4rem; }
+  .brand-name{ font-size:.64rem; letter-spacing:.06em; }
+  .integrity-pill span:last-child{ font-size:.66rem; }
+  .palette{ grid-template-columns:repeat(5,1fr); gap:.35rem; }
+  .pal-btn{ font-size:.8rem; }
+  .modal-actions .btn{ flex:1 1 100%; }
+  .sys-grid{ grid-template-columns:1fr; }
+}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;
+  }
+}
+</style>
+</head>
+<body>
+
+<!-- ==========================================================================
+     SECURITY HEADER
+     ========================================================================== -->
+<header class="exam-header">
+  <div class="header-left">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M12 2L4 6v6c0 5 3.5 9.5 8 10 4.5-.5 8-5 8-10V6l-8-4z" stroke="#38BDF8" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="M9 12l2 2 4-4" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </span>
+    <div>
+      <div class="brand-name">ELLERS EXAM PLATFORM</div>
+      <div class="brand-sub">Live AI Proctoring Sandbox</div>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div class="timer-chip" id="timerChip">
+      <span class="timer-label">Time Left</span>
+      <span class="timer-value" id="timerValue">05:00</span>
+    </div>
+
+    <div class="integrity-pill protected" id="integrityPill" aria-live="polite">
+      <span id="integrityIcon" aria-hidden="true">🟢</span>
+      <span id="integrityText">Shield Ready</span>
+    </div>
+
+    <a class="exit-link" href="products.html" id="exitLink">Exit Sandbox →</a>
+  </div>
+</header>
+
+<!-- Violation warning banner -->
+<div class="warning-banner" id="warningBanner" role="alert" aria-live="assertive"></div>
+
+<main>
+
+  <!-- ======================================================================
+       PHASE 1 — PRE-EXAM INTEGRITY & CAMERA CHECK
+       ====================================================================== -->
+  <section class="pre-exam" id="preExam" aria-labelledby="preTitle">
+    <div class="pre-card">
+      <span class="pre-eyebrow">Phase 1 · Integrity &amp; Camera Check</span>
+      <h1 id="preTitle">Pre-Exam Integrity &amp; Camera Check</h1>
+      <p class="pre-lead">
+        Before the proctored sandbox launches, the platform verifies four security
+        layers and requests access to your webcam for live AI proctoring.
+      </p>
+
+      <ul class="sys-grid">
+        <li class="sys-item">
+          <span class="sys-ico" aria-hidden="true">🎥</span>
+          <div class="sys-body">
+            <b>Live Webcam Proctoring</b>
+            <small>Local-only face alignment monitoring</small>
+          </div>
+          <span class="sys-chip">Ready</span>
+        </li>
+        <li class="sys-item">
+          <span class="sys-ico" aria-hidden="true">🖥️</span>
+          <div class="sys-body">
+            <b>Browser Full-Screen Lock</b>
+            <small>Escape detection armed</small>
+          </div>
+          <span class="sys-chip">Verified</span>
+        </li>
+        <li class="sys-item">
+          <span class="sys-ico" aria-hidden="true">👁️</span>
+          <div class="sys-body">
+            <b>Tab-Switch &amp; Focus Monitor</b>
+            <small>Visibility API + window blur</small>
+          </div>
+          <span class="sys-chip">Armed</span>
+        </li>
+        <li class="sys-item">
+          <span class="sys-ico" aria-hidden="true">🔐</span>
+          <div class="sys-body">
+            <b>DPDP Local-Only Privacy</b>
+            <small>No server recording · No uploads</small>
+          </div>
+          <span class="sys-chip">Enforced</span>
+        </li>
+      </ul>
+
+      <div class="privacy-notice">
+        <span class="p-ico" aria-hidden="true">🔒</span>
+        <p>Your live video feed stays 100% locally inside your browser and is never recorded or uploaded to any server.</p>
+      </div>
+
+      <button class="btn-launch" id="launchBtn" type="button">
+        🎥 Enable Camera &amp; Launch Proctored Demo →
+      </button>
+
+      <p class="pre-note">
+        The demo runs for 5 minutes. Switching tabs, exiting full-screen, right-clicking,
+        copying text or opening DevTools will be recorded as violations. If you decline
+        camera access, the browser lockdown remains active and the decline is logged.
+      </p>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       PHASE 2 — EXAM WORKSPACE
+       ====================================================================== -->
+  <section class="exam-stage" id="examStage" aria-label="Proctored examination workspace">
+    <div class="exam-grid">
+
+      <!-- LEFT: question panel -->
+      <div class="question-panel">
+        <div class="q-head">
+          <div class="q-head-left">
+            <span class="q-badge" id="qBadge">Question 1 of 5</span>
+            <span class="q-subject" id="qSubject">Exam Integrity</span>
+          </div>
+          <span class="save-indicator" id="saveIndicator">✓ Auto-saved</span>
+        </div>
+
+        <h2 class="q-text" id="qText"></h2>
+
+        <div class="options" id="options" role="radiogroup" aria-label="Answer options"></div>
+
+        <div class="q-actions">
+          <button class="btn btn-ghost" id="clearBtn" type="button">Clear Response</button>
+          <button class="btn btn-purple" id="markBtn" type="button">Mark for Review &amp; Next</button>
+          <button class="btn btn-primary" id="saveBtn" type="button">Save &amp; Next →</button>
+        </div>
+      </div>
+
+      <!-- RIGHT: webcam + palette -->
+      <aside class="side-panel" aria-label="Live proctoring and question palette">
+
+        <!-- Live webcam widget -->
+        <div class="webcam-card">
+          <div class="webcam-head">
+            <span class="webcam-title">AI Proctor · Local Feed</span>
+            <span class="live-badge"><span class="live-dot"></span> LIVE AI FEED • LOCAL</span>
+          </div>
+          <div class="webcam-frame">
+            <video class="webcam-video" id="webcamVideo" autoplay playsinline muted></video>
+            <div class="face-oval" aria-hidden="true"></div>
+            <div class="webcam-fallback" id="webcamFallback">
+              <span class="fb-ico" aria-hidden="true">🚫</span>
+              <span>Camera permission declined — browser lockdown remains active</span>
+              <small>Face verification skipped · Logged for audit</small>
+            </div>
+          </div>
+          <div class="webcam-meta">
+            <span>Status: <b id="webcamStatus">—</b></span>
+            <span>Local only · No upload</span>
+          </div>
+        </div>
+
+        <!-- Palette -->
+        <div class="palette-card">
+          <div class="palette-head">Question Palette</div>
+          <div class="palette" id="palette"></div>
+
+          <ul class="legend">
+            <li><span class="swatch answered" aria-hidden="true"></span> Answered</li>
+            <li><span class="swatch marked" aria-hidden="true"></span> Marked for Review</li>
+            <li><span class="swatch not-answered" aria-hidden="true"></span> Visited / Not Answered</li>
+            <li><span class="swatch not-visited" aria-hidden="true"></span> Not Visited</li>
+          </ul>
+
+          <button class="btn btn-danger btn-block" id="submitBtn" type="button">Submit Test &amp; View Audit Report</button>
+        </div>
+
+      </aside>
+
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       PHASE 3 — ADMIN INTEGRITY AUDIT REPORT
+       ====================================================================== -->
+  <section class="audit" id="auditReport" aria-labelledby="auditTitle">
+    <div class="audit-card">
+      <span class="audit-eyebrow">Phase 3 · Admin Integrity Audit</span>
+      <h1 id="auditTitle">Exam Controller Scorecard</h1>
+      <p class="audit-intro">
+        This report is generated immediately on submission. Every security signal and
+        proctoring event raised during the session is listed below with an exact timestamp.
+      </p>
+
+      <div class="audit-stats">
+        <div class="stat">
+          <span class="stat-label">Final Score</span>
+          <span class="stat-value" id="statScore">0 / 20</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Webcam Proctoring</span>
+          <span class="stat-value" id="statWebcam">—</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Security Violations</span>
+          <span class="stat-value" id="statViolations">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Overall Integrity</span>
+          <span class="stat-value" id="statIntegrity">—</span>
+        </div>
+      </div>
+
+      <h2 class="audit-sub">Live Anti-Cheating Telemetry</h2>
+
+      <div class="table-wrap">
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th scope="col">#</th>
+              <th scope="col">Timestamp</th>
+              <th scope="col">Security Event</th>
+              <th scope="col">Severity</th>
+            </tr>
+          </thead>
+          <tbody id="violationBody"></tbody>
+        </table>
+      </div>
+
+      <div class="conversion">
+        <div class="conversion-inner">
+          <h2>Ready to conduct cheat-proof exams at your institution?
+            <small>Book a free 200-student pilot — full proctoring, browser lockdown, and audit reporting included.</small>
+          </h2>
+          <div class="conversion-actions">
+            <button class="btn btn-ghost" id="restartBtn" type="button">↻ Restart Sandbox</button>
+            <a class="btn btn-primary" href="contact.html?plan=Ellers+Exam+Pilot">
+              Deploy This for Your Institution →
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ==========================================================================
+     SUBMIT CONFIRMATION MODAL
+     ========================================================================== -->
+<div class="modal-overlay" id="submitModal" role="dialog" aria-modal="true" aria-labelledby="submitTitle">
+  <div class="modal">
+    <h3 id="submitTitle">Submit Test?</h3>
+    <p>
+      You have answered <b id="modalAnswered">0</b> of 5 questions and marked
+      <b id="modalMarked">0</b> for review.
+    </p>
+    <p class="modal-warn">
+      Once submitted, your responses cannot be changed. The integrity audit report
+      will be generated immediately and your webcam feed will be stopped.
+    </p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancelSubmit" type="button">Continue Exam</button>
+      <button class="btn btn-danger" id="confirmSubmit" type="button">Yes, Submit Test</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   ELLERS EXAM PLATFORM — Live AI Proctoring Sandbox
+   Vanilla JavaScript. No libraries. Fully self-contained.
+   ========================================================================== */
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------------
+     1. QUESTION BANK — 5 questions × 4 points = 20 total
+     ------------------------------------------------------------------------ */
+  var POINTS_PER_QUESTION = 4;
+
+  var QUESTIONS = [
+    {
+      subject: "Exam Integrity",
+      text: "Which browser API most reliably detects that a candidate has switched to another tab during a proctored online exam?",
+      options: [
+        "CSS media queries",
+        "The Page Visibility API (visibilitychange event)",
+        "HTML5 localStorage polling",
+        "The window.print() method"
+      ],
+      answer: 1
+    },
+    {
+      subject: "Low-Bandwidth Sync",
+      text: "A candidate loses internet connectivity mid-exam in a low-bandwidth region. Which client-side strategy best preserves their answers without server loss?",
+      options: [
+        "Reload the page every 10 seconds",
+        "Hold answers only in memory until final submit",
+        "Persist answers locally and auto-sync automatically on reconnect",
+        "Disable the submit button until the network returns"
+      ],
+      answer: 2
+    },
+    {
+      subject: "DPDP Data Privacy",
+      text: "Under India's Digital Personal Data Protection Act, 2023, what must a Data Fiduciary obtain before processing a candidate's personal data?",
+      options: [
+        "A notarised affidavit",
+        "Free, specific, informed and unambiguous consent",
+        "A bank guarantee from the candidate",
+        "Prior approval from an RTI officer"
+      ],
+      answer: 1
+    },
+    {
+      subject: "Browser Security",
+      text: "Which HTTP response header instructs the browser to execute scripts only from explicitly whitelisted sources, mitigating cross-site scripting (XSS)?",
+      options: [
+        "Content-Security-Policy",
+        "X-Powered-By",
+        "Cache-Control",
+        "Accept-Encoding"
+      ],
+      answer: 0
+    },
+    {
+      subject: "Anti-Cheat Design",
+      text: "Which design best prevents answer-sharing between two candidates writing the same online exam at the same time?",
+      options: [
+        "Serving every candidate the identical paper and option order",
+        "Dynamically shuffling question order and option order per candidate",
+        "Emailing a PDF of the paper to each candidate",
+        "Disabling the submit button for 10 minutes after the exam starts"
+      ],
+      answer: 1
+    }
+  ];
+
+  var LETTERS = ["A", "B", "C", "D", "E"];
+  var TOTAL_SECONDS = 300;      /* 5 minutes */
+  var TOTAL_MARKS = QUESTIONS.length * POINTS_PER_QUESTION; /* = 20 */
+
+  /* ------------------------------------------------------------------------
+     2. DOM REFERENCES
+     ------------------------------------------------------------------------ */
+  var els = {
+    timerChip: document.getElementById("timerChip"),
+    timerValue: document.getElementById("timerValue"),
+    integrityPill: document.getElementById("integrityPill"),
+    integrityIcon: document.getElementById("integrityIcon"),
+    integrityText: document.getElementById("integrityText"),
+    banner: document.getElementById("warningBanner"),
+    exitLink: document.getElementById("exitLink"),
+
+    preExam: document.getElementById("preExam"),
+    launchBtn: document.getElementById("launchBtn"),
+
+    examStage: document.getElementById("examStage"),
+    qBadge: document.getElementById("qBadge"),
+    qSubject: document.getElementById("qSubject"),
+    qText: document.getElementById("qText"),
+    options: document.getElementById("options"),
+    saveIndicator: document.getElementById("saveIndicator"),
+    palette: document.getElementById("palette"),
+
+    webcamVideo: document.getElementById("webcamVideo"),
+    webcamFallback: document.getElementById("webcamFallback"),
+    webcamStatus: document.getElementById("webcamStatus"),
+
+    saveBtn: document.getElementById("saveBtn"),
+    markBtn: document.getElementById("markBtn"),
+    clearBtn: document.getElementById("clearBtn"),
+    submitBtn: document.getElementById("submitBtn"),
+
+    audit: document.getElementById("auditReport"),
+    statScore: document.getElementById("statScore"),
+    statWebcam: document.getElementById("statWebcam"),
+    statViolations: document.getElementById("statViolations"),
+    statIntegrity: document.getElementById("statIntegrity"),
+    violationBody: document.getElementById("violationBody"),
+    restartBtn: document.getElementById("restartBtn"),
+
+    submitModal: document.getElementById("submitModal"),
+    modalAnswered: document.getElementById("modalAnswered"),
+    modalMarked: document.getElementById("modalMarked"),
+    cancelSubmit: document.getElementById("cancelSubmit"),
+    confirmSubmit: document.getElementById("confirmSubmit")
+  };
+
+  /* ------------------------------------------------------------------------
+     3. STATE
+     ------------------------------------------------------------------------ */
+  var state = {
+    started: false,
+    finished: false,
+    current: 0,
+    answers: [null, null, null, null, null],
+    marked: [false, false, false, false, false],
+    visited: [false, false, false, false, false],
+    remaining: TOTAL_SECONDS,
+    timerId: null,
+    violations: [],
+    recent: {},
+    graceUntil: 0,
+    suppressFs: false,
+    webcamGranted: false,
+    webcamStream: null
+  };
+
+  var bannerTimer = null;
+  var saveTimer = null;
+  var blurTimer = null;
+
+  /* ------------------------------------------------------------------------
+     4. HELPERS
+     ------------------------------------------------------------------------ */
+  function pad2(num) {
+    return num < 10 ? "0" + num : String(num);
+  }
+
+  function formatTime(totalSeconds) {
+    var safe = Math.max(0, Math.floor(totalSeconds));
+    return pad2(Math.floor(safe / 60)) + ":" + pad2(safe % 60);
+  }
+
+  function nowTime() {
+    return new Date().toLocaleTimeString([], { hour12: false });
+  }
+
+  /* ------------------------------------------------------------------------
+     5. FULLSCREEN HELPERS
+     ------------------------------------------------------------------------ */
+  function requestFullscreen() {
+    var el = document.documentElement;
+    try {
+      if (el.requestFullscreen) {
+        var p = el.requestFullscreen();
+        if (p && typeof p.catch === "function") { p.catch(function () {}); }
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      } else if (el.msRequestFullscreen) {
+        el.msRequestFullscreen();
+      }
+    } catch (err) { /* continue without fullscreen */ }
+  }
+
+  function exitFullscreen() {
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        var p = document.exitFullscreen();
+        if (p && typeof p.catch === "function") { p.catch(function () {}); }
+      } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+        document.webkitExitFullscreen();
+      } else if (document.msFullscreenElement && document.msExitFullscreen) {
+        document.msExitFullscreen();
+      }
+    } catch (err) { /* ignore */ }
+  }
+
+  /* ------------------------------------------------------------------------
+     6. WEBCAM
+     ------------------------------------------------------------------------ */
+  function startWebcam() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      handleWebcamFailure("no-api");
+      return;
+    }
+
+    navigator.mediaDevices
+      .getUserMedia({ video: true, audio: false })
+      .then(function (stream) {
+        state.webcamStream = stream;
+        state.webcamGranted = true;
+        els.webcamVideo.srcObject = stream;
+        els.webcamVideo.style.display = "block";
+        els.webcamFallback.style.display = "none";
+        els.webcamStatus.textContent = "Live";
+        els.webcamStatus.style.color = "#6EE7B7";
+        // Autoplay safely
+        var playPromise = els.webcamVideo.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(function () {});
+        }
+      })
+      .catch(function () {
+        handleWebcamFailure("denied");
+      });
+  }
+
+  function handleWebcamFailure(reason) {
+    state.webcamGranted = false;
+    els.webcamVideo.style.display = "none";
+    els.webcamFallback.style.display = "flex";
+    els.webcamStatus.textContent = reason === "no-api" ? "Unavailable" : "Blocked";
+    els.webcamStatus.style.color = "#FCA5A5";
+
+    logViolation(
+      "Candidate Blocked / Declined Webcam Permission",
+      "High"
+    );
+  }
+
+  function stopWebcam() {
+    if (state.webcamStream) {
+      try {
+        state.webcamStream.getTracks().forEach(function (track) {
+          try { track.stop(); } catch (e) {}
+        });
+      } catch (e) {}
+      state.webcamStream = null;
+    }
+    if (els.webcamVideo) {
+      try {
+        els.webcamVideo.pause();
+      } catch (e) {}
+      els.webcamVideo.srcObject = null;
+    }
+    state.webcamGranted = false;
+  }
+
+  /* ------------------------------------------------------------------------
+     7. INTEGRITY PILL + BANNER
+     ------------------------------------------------------------------------ */
+  function resetPill() {
+    els.integrityPill.classList.remove("violation");
+    els.integrityPill.classList.add("protected");
+    els.integrityIcon.textContent = "🟢";
+    els.integrityText.textContent = "Shield Ready";
+  }
+
+  function markPillViolation() {
+    els.integrityPill.classList.remove("protected");
+    els.integrityPill.classList.add("violation");
+    els.integrityIcon.textContent = "🔴";
+    els.integrityText.textContent = "Violation Logged";
+  }
+
+  function showBanner(message) {
+    els.banner.textContent = message;
+    els.banner.classList.add("show");
+    if (bannerTimer) { clearTimeout(bannerTimer); }
+    bannerTimer = setTimeout(function () {
+      els.banner.classList.remove("show");
+    }, 3800);
+  }
+
+  /* ------------------------------------------------------------------------
+     8. VIOLATION LOGGING
+     ------------------------------------------------------------------------ */
+  function logViolation(type, severity) {
+    if (!state.started || state.finished) { return; }
+
+    var now = Date.now();
+    if (now < state.graceUntil) { return; }
+
+    var lastSameType = state.recent[type] || 0;
+    if (now - lastSameType < 700) { return; }
+    state.recent[type] = now;
+
+    state.violations.push({
+      time: nowTime(),
+      type: type,
+      severity: severity
+    });
+
+    markPillViolation();
+    showBanner("⚠ " + type + " — recorded in the integrity audit (" + severity + " severity).");
+  }
+
+  /* ------------------------------------------------------------------------
+     9. TIMER
+     ------------------------------------------------------------------------ */
+  function paintTimer() {
+    els.timerValue.textContent = formatTime(state.remaining);
+    if (state.remaining <= 60 && state.remaining > 0) {
+      els.timerChip.classList.add("warning");
+    } else {
+      els.timerChip.classList.remove("warning");
+    }
+  }
+
+  function startTimer() {
+    if (state.timerId !== null) { return; }
+    state.timerId = setInterval(function () {
+      if (state.finished) { return; }
+      state.remaining -= 1;
+      if (state.remaining <= 0) {
+        state.remaining = 0;
+        paintTimer();
+        stopTimer();
+        finishExam(true);
+        return;
+      }
+      paintTimer();
+    }, 1000);
+  }
+
+  function stopTimer() {
+    if (state.timerId !== null) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     10. QUESTION RENDERING
+     ------------------------------------------------------------------------ */
+  function renderQuestion() {
+    var idx = state.current;
+    var q = QUESTIONS[idx];
+
+    els.qBadge.textContent = "Question " + (idx + 1) + " of " + QUESTIONS.length;
+    els.qSubject.textContent = q.subject;
+    els.qText.textContent = q.text;
+
+    els.options.innerHTML = "";
+
+    q.options.forEach(function (optionText, optionIndex) {
+      var label = document.createElement("label");
+      label.className = "option" + (state.answers[idx] === optionIndex ? " selected" : "");
+
+      var input = document.createElement("input");
+      input.type = "radio";
+      input.name = "q-" + idx;
+      input.value = String(optionIndex);
+      input.checked = state.answers[idx] === optionIndex;
+
+      input.addEventListener("change", function () {
+        state.answers[idx] = optionIndex;
+        var allLabels = els.options.querySelectorAll(".option");
+        for (var i = 0; i < allLabels.length; i++) {
+          allLabels[i].classList.remove("selected");
+        }
+        label.classList.add("selected");
+        flashSaved();
+        renderPalette();
+      });
+
+      var textSpan = document.createElement("span");
+      textSpan.className = "option-text";
+      textSpan.textContent = LETTERS[optionIndex] + ". " + optionText;
+
+      label.appendChild(input);
+      label.appendChild(textSpan);
+      els.options.appendChild(label);
+    });
+  }
+
+  function flashSaved() {
+    els.saveIndicator.classList.add("show");
+    if (saveTimer) { clearTimeout(saveTimer); }
+    saveTimer = setTimeout(function () {
+      els.saveIndicator.classList.remove("show");
+    }, 1800);
+  }
+
+  /* ------------------------------------------------------------------------
+     11. PALETTE
+     ------------------------------------------------------------------------ */
+  function paletteState(index) {
+    if (state.marked[index]) { return "marked"; }
+    if (state.answers[index] !== null) { return "answered"; }
+    if (state.visited[index]) { return "not-answered"; }
+    return "not-visited";
+  }
+
+  function paletteLabel(index) {
+    var s = paletteState(index);
+    if (s === "answered") { return "Answered"; }
+    if (s === "marked") { return "Marked for review"; }
+    if (s === "not-answered") { return "Visited, not answered"; }
+    return "Not visited";
+  }
+
+  function renderPalette() {
+    els.palette.innerHTML = "";
+    for (var i = 0; i < QUESTIONS.length; i++) {
+      (function (index) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className =
+          "pal-btn " + paletteState(index) + (index === state.current ? " current" : "");
+        button.textContent = String(index + 1);
+        button.setAttribute(
+          "aria-label",
+          "Go to question " + (index + 1) + " — " + paletteLabel(index)
+        );
+        button.addEventListener("click", function () { goTo(index); });
+        els.palette.appendChild(button);
+      })(i);
+    }
+  }
+
+  /* ------------------------------------------------------------------------
+     12. NAVIGATION
+     ------------------------------------------------------------------------ */
+  function goTo(index) {
+    if (index < 0 || index >= QUESTIONS.length) { return; }
+    state.current = index;
+    state.visited[index] = true;
+    renderQuestion();
+    renderPalette();
+  }
+
+  function saveAndNext() {
+    state.visited[state.current] = true;
+    if (state.current < QUESTIONS.length - 1) {
+      goTo(state.current + 1);
+    } else {
+      renderPalette();
+      showBanner("You are on the final question. Submit the test when you are ready.");
+    }
+  }
+
+  function markAndNext() {
+    state.marked[state.current] = true;
+    state.visited[state.current] = true;
+    if (state.current < QUESTIONS.length - 1) {
+      goTo(state.current + 1);
+    } else {
+      renderPalette();
+    }
+  }
+
+  function clearResponse() {
+    state.answers[state.current] = null;
+    renderQuestion();
+    renderPalette();
+  }
+
+  /* ------------------------------------------------------------------------
+     13. SUBMISSION
+     ------------------------------------------------------------------------ */
+  function openSubmitModal() {
+    var answered = 0;
+    var marked = 0;
+    for (var i = 0; i < QUESTIONS.length; i++) {
+      if (state.answers[i] !== null) { answered += 1; }
+      if (state.marked[i]) { marked += 1; }
+    }
+    els.modalAnswered.textContent = String(answered);
+    els.modalMarked.textContent = String(marked);
+    els.submitModal.classList.add("open");
+  }
+
+  function closeSubmitModal() {
+    els.submitModal.classList.remove("open");
+  }
+
+  function finishExam(autoSubmitted) {
+    if (state.finished) { return; }
+    state.finished = true;
+
+    stopTimer();
+    closeSubmitModal();
+
+    /* Exit fullscreen cleanly without generating a false violation */
+    state.suppressFs = true;
+    exitFullscreen();
+
+    /* Stop webcam */
+    stopWebcam();
+
+    /* Release text-selection lock */
+    document.body.classList.remove("exam-locked");
+
+    /* Score calculation */
+    var correctCount = 0;
+    for (var i = 0; i < QUESTIONS.length; i++) {
+      if (state.answers[i] === QUESTIONS[i].answer) {
+        correctCount += 1;
+      }
+    }
+    var finalScore = correctCount * POINTS_PER_QUESTION;
+    var violationCount = state.violations.length;
+
+    els.statScore.textContent = finalScore + " / " + TOTAL_MARKS;
+    els.statViolations.textContent = String(violationCount);
+
+    if (state.webcamGranted) {
+      els.statWebcam.textContent = "✓ Live Feed Verified";
+      els.statWebcam.className = "stat-value high";
+    } else {
+      els.statWebcam.textContent = "⚠ Blocked / No Cam";
+      els.statWebcam.className = "stat-value warn";
+    }
+
+    if (violationCount === 0 && state.webcamGranted) {
+      els.statIntegrity.textContent = "100% Clean";
+      els.statIntegrity.className = "stat-value high";
+    } else if (violationCount === 0 && !state.webcamGranted) {
+      els.statIntegrity.textContent = "Review — Webcam";
+      els.statIntegrity.className = "stat-value warn";
+    } else {
+      els.statIntegrity.textContent = "Flagged for Review";
+      els.statIntegrity.className = "stat-value flagged";
+    }
+
+    /* Optional auto-submit note as a log entry */
+    if (autoSubmitted) {
+      state.violations.push({
+        time: nowTime(),
+        type: "Time Expired — Auto Submitted",
+        severity: "Info"
+      });
+    }
+
+    renderViolationTable();
+
+    /* Swap phases */
+    els.banner.classList.remove("show");
+    els.examStage.classList.remove("active");
+    els.audit.classList.add("active");
+    window.scrollTo(0, 0);
+  }
+
+  function renderViolationTable() {
+    els.violationBody.innerHTML = "";
+
+    if (state.violations.length === 0) {
+      var cleanRow = document.createElement("tr");
+      var cleanCell = document.createElement("td");
+      cleanCell.colSpan = 4;
+      cleanCell.className = "clean";
+      cleanCell.textContent = "No security events recorded — clean session.";
+      cleanRow.appendChild(cleanCell);
+      els.violationBody.appendChild(cleanRow);
+      return;
+    }
+
+    state.violations.forEach(function (violation, index) {
+      var row = document.createElement("tr");
+      var cells = [
+        String(index + 1),
+        violation.time,
+        violation.type,
+        violation.severity
+      ];
+      cells.forEach(function (cellText, cellIndex) {
+        var cell = document.createElement("td");
+        cell.textContent = cellText;
+        if (cellIndex === 3) {
+          cell.className = "sev-" + String(violation.severity).toLowerCase();
+        }
+        row.appendChild(cell);
+      });
+      els.violationBody.appendChild(row);
+    });
+  }
+
+  /* ------------------------------------------------------------------------
+     14. LAUNCH & RESTART
+     ------------------------------------------------------------------------ */
+  function launchExam() {
+    if (state.started) { return; }
+
+    els.launchBtn.disabled = true;
+    els.launchBtn.textContent = "Requesting camera access…";
+
+    /* Kick off webcam request and fullscreen in parallel.
+       The exam starts regardless of the webcam outcome. */
+    state.started = true;
+    state.graceUntil = Date.now() + 1800; /* grace period for launch signals */
+    state.visited[0] = true;
+
+    /* Request fullscreen */
+    requestFullscreen();
+
+    /* Prepare UI */
+    els.preExam.classList.add("hidden");
+    els.examStage.classList.add("active");
+    els.audit.classList.remove("active");
+    document.body.classList.add("exam-locked");
+    window.scrollTo(0, 0);
+
+    renderQuestion();
+    renderPalette();
+    paintTimer();
+    startTimer();
+
+    /* Webcam */
+    startWebcam();
+
+    /* Reset button text for future restarts */
+    els.launchBtn.textContent = "🎥 Enable Camera & Launch Proctored Demo →";
+  }
+
+  function restartDemo() {
+    /* Stop everything first */
+    stopTimer();
+    stopWebcam();
+    exitFullscreen();
+
+    /* Reset state */
+    state.started = false;
+    state.finished = false;
+    state.current = 0;
+    state.answers = [null, null, null, null, null];
+    state.marked = [false, false, false, false, false];
+    state.visited = [false, false, false, false, false];
+    state.remaining = TOTAL_SECONDS;
+    state.violations = [];
+    state.recent = {};
+    state.graceUntil = 0;
+    state.suppressFs = false;
+    state.webcamGranted = false;
+
+    if (blurTimer) { clearTimeout(blurTimer); blurTimer = null; }
+
+    /* UI reset */
+    document.body.classList.remove("exam-locked");
+    paintTimer();
+    resetPill();
+
+    els.audit.classList.remove("active");
+    els.examStage.classList.remove("active");
+    els.preExam.classList.remove("hidden");
+    els.banner.classList.remove("show");
+    els.saveIndicator.classList.remove("show");
+
+    els.launchBtn.disabled = false;
+    els.launchBtn.textContent = "🎥 Enable Camera & Launch Proctored Demo →";
+
+    els.webcamStatus.textContent = "—";
+    els.webcamStatus.style.color = "";
+    els.webcamVideo.style.display = "block";
+    els.webcamFallback.style.display = "none";
+
+    window.scrollTo(0, 0);
+  }
+
+  /* ------------------------------------------------------------------------
+     15. EVENT WIRING
+     ------------------------------------------------------------------------ */
+  els.launchBtn.addEventListener("click", launchExam);
+  els.saveBtn.addEventListener("click", saveAndNext);
+  els.markBtn.addEventListener("click", markAndNext);
+  els.clearBtn.addEventListener("click", clearResponse);
+  els.submitBtn.addEventListener("click", openSubmitModal);
+  els.cancelSubmit.addEventListener("click", closeSubmitModal);
+  els.confirmSubmit.addEventListener("click", function () { finishExam(false); });
+  els.restartBtn.addEventListener("click", restartDemo);
+
+  els.submitModal.addEventListener("click", function (event) {
+    if (event.target === els.submitModal) { closeSubmitModal(); }
+  });
+
+  /* Exit link must cleanly stop the webcam before navigation */
+  els.exitLink.addEventListener("click", function () {
+    stopWebcam();
+    exitFullscreen();
+    document.body.classList.remove("exam-locked");
+    /* Do NOT preventDefault — allow normal navigation to products.html */
+  });
+
+  /* Confirm dialog when closing the tab mid-exam */
+  window.addEventListener("beforeunload", function (event) {
+    if (state.started && !state.finished) {
+      stopWebcam();
+      event.preventDefault();
+      event.returnValue = "";
+      return "";
+    }
+  });
+
+  /* Escape key closes the submit modal but does NOT prevent exam fullscreen exit
+     (fullscreen exit itself is logged as a violation). */
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape" && els.submitModal.classList.contains("open")) {
+      closeSubmitModal();
+    }
+  });
+
+  /* ------------------------------------------------------------------------
+     16. ANTI-CHEATING TELEMETRY ENGINE
+     ------------------------------------------------------------------------ */
+
+  /* (a) Tab switch — Page Visibility API */
+  document.addEventListener("visibilitychange", function () {
+    if (!state.started || state.finished) { return; }
+    if (document.visibilityState === "hidden") {
+      if (blurTimer) { clearTimeout(blurTimer); blurTimer = null; }
+      logViolation("Tab Switch Detected", "High");
+    }
+  });
+
+  /* (b) Window blur — minimise / another window focus */
+  window.addEventListener("blur", function () {
+    if (!state.started || state.finished) { return; }
+    if (document.visibilityState !== "visible") { return; }
+    if (blurTimer) { clearTimeout(blurTimer); }
+    blurTimer = setTimeout(function () {
+      blurTimer = null;
+      if (state.finished) { return; }
+      logViolation("Window Focus Lost", "Medium");
+    }, 200);
+  });
+
+  /* (c) Fullscreen exit */
+  function handleFullscreenChange() {
+    if (!state.started || state.finished || state.suppressFs) { return; }
+    var fsElement =
+      document.fullscreenElement ||
+      document.webkitFullscreenElement ||
+      document.msFullscreenElement;
+    if (!fsElement) {
+      logViolation("Full-Screen Exited (Esc)", "High");
+    }
+  }
+  document.addEventListener("fullscreenchange", handleFullscreenChange);
+  document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+  document.addEventListener("msfullscreenchange", handleFullscreenChange);
+
+  /* (d) Right-click blocked */
+  document.addEventListener("contextmenu", function (event) {
+    event.preventDefault();
+    logViolation("Right-Click Blocked", "Low");
+  });
+
+  /* (e) Copy blocked */
+  document.addEventListener("copy", function (event) {
+    event.preventDefault();
+    logViolation("Text Copy Attempt Blocked", "Medium");
+  });
+
+  /* (f) Dangerous keyboard shortcuts */
+  document.addEventListener("keydown", function (event) {
+    var key = event.key ? String(event.key).toLowerCase() : "";
+    var ctrl = event.ctrlKey || event.metaKey;
+
+    if (event.key === "F12" || event.keyCode === 123) {
+      event.preventDefault();
+      logViolation("DevTools Attempt (F12)", "High");
+      return;
+    }
+
+    if (ctrl && event.shiftKey && (key === "i" || key === "j" || key === "c")) {
+      event.preventDefault();
+      logViolation("DevTools Shortcut Blocked", "High");
+      return;
+    }
+
+    if (ctrl && (key === "c" || key === "v" || key === "x")) {
+      event.preventDefault();
+      logViolation("Clipboard Shortcut Blocked (Ctrl+" + key.toUpperCase() + ")", "Medium");
+      return;
+    }
+
+    if (ctrl && key === "u") {
+      event.preventDefault();
+      logViolation("View-Source Blocked", "Low");
+      return;
+    }
+  });
+
+  /* ------------------------------------------------------------------------
+     17. INITIAL PAINT
+     ------------------------------------------------------------------------ */
+  paintTimer();
+  resetPill();
+  els.webcamStatus.textContent = "—";
+
+})();
+</script>
+
+</body>
+</html>
